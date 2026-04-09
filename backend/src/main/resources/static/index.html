@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        
+        .header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .header h1 { color: #2563eb; font-size: 1.5rem; }
+        
+        .header-right { display: flex; align-items: center; gap: 15px; }
+        .user-name { color: #64748b; font-weight: 500; }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-secondary { background: #e2e8f0; color: #475569; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-label { color: #64748b; font-size: 0.875rem; margin-bottom: 8px; }
+        .stat-value { font-size: 1.75rem; font-weight: 700; }
+        .stat-value.income { color: #10b981; }
+        .stat-value.expense { color: #ef4444; }
+        .stat-value.balance { color: #2563eb; }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .stats { grid-template-columns: 1fr; }
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-title i { color: #2563eb; }
+        
+        .form-group { margin-bottom: 15px; }
+        
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 6px;
+            font-size: 0.875rem;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: #f1f5f9;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            color: #64748b;
+            transition: all 0.2s;
+        }
+        
+        .tab.active { background: #2563eb; color: white; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .transaction-list { max-height: 350px; overflow-y: auto; }
+        
+        .transaction-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background: #f8fafc;
+            transition: transform 0.2s;
+        }
+        
+        .transaction-item:hover { transform: translateX(5px); }
+        
+        .transaction-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin-right: 15px;
+        }
+        
+        .transaction-icon.income { background: #d1fae5; color: #10b981; }
+        .transaction-icon.expense { background: #fee2e2; color: #ef4444; }
+        
+        .transaction-info { flex: 1; }
+        .transaction-category { font-weight: 500; color: #1e293b; }
+        .transaction-desc { font-size: 0.8rem; color: #94a3b8; margin-top: 3px; }
+        
+        .transaction-amount { font-weight: 600; font-size: 1.1rem; margin-right: 15px; }
+        .transaction-amount.income { color: #10b981; }
+        .transaction-amount.expense { color: #ef4444; }
+        
+        .transaction-delete {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 5px;
+            transition: color 0.2s;
+        }
+        
+        .transaction-delete:hover { color: #ef4444; }
+        
+        .empty-state { text-align: center; padding: 40px; color: #94a3b8; }
+        .empty-state i { font-size: 3rem; margin-bottom: 10px; }
+        
+        .chart-container { max-height: 300px; margin-top: 20px; }
+        
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+        
+        .toast {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s;
+        }
+        
+        .toast.success { border-left: 4px solid #10b981; }
+        .toast.error { border-left: 4px solid #ef4444; }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        
+        .login-box {
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+        }
+        
+        .login-box h1 { text-align: center; color: #2563eb; margin-bottom: 30px; font-size: 2rem; }
+        
+        .login-box .form-group input { padding-left: 45px; }
+        
+        .input-icon { position: relative; }
+        .input-icon i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+        
+        .login-box .btn { width: 100%; padding: 15px; font-size: 1rem; }
+        
+        .login-toggle { text-align: center; margin-top: 20px; color: #64748b; }
+        .login-toggle a { color: #2563eb; cursor: pointer; font-weight: 500; }
+        
+        .error-msg {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.875rem;
+            display: none;
+        }
+        .error-msg.show { display: block; }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        const API = 'http://localhost:8080/api';
+        let user = JSON.parse(localStorage.getItem('user'));
+        
+        if (!user) {
+            renderLogin();
+        } else {
+            renderDashboard();
+        }
+        
+        function renderLogin() {
+            let isLogin = true;
+            
+            document.getElementById('app').innerHTML = `
+                <div class="login-container">
+                    <div class="login-box">
+                        <h1>💰 Expense Tracker</h1>
+                        <div class="error-msg" id="errorMsg"></div>
+                        <form id="authForm">
+                            <div class="form-group">
+                                <div class="input-icon">
+                                    <i class="fas fa-user"></i>
+                                    <input type="text" id="username" placeholder="Username" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <div class="input-icon">
+                                    <i class="fas fa-lock"></i>
+                                    <input type="password" id="password" placeholder="Password" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Sign In</button>
+                        </form>
+                        <div class="login-toggle">
+                            <span id="toggleText">Don't have an account?</span>
+                            <a id="toggleLink"> Sign Up</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('toggleLink').onclick = () => {
+                isLogin = !isLogin;
+                const btn = document.querySelector('.btn-primary');
+                const text = document.getElementById('toggleText');
+                const link = document.getElementById('toggleLink');
+                
+                if (isLogin) {
+                    btn.textContent = 'Sign In';
+                    text.textContent = "Don't have an account?";
+                    link.textContent = ' Sign Up';
+                } else {
+                    btn.textContent = 'Sign Up';
+                    text.textContent = 'Already have an account?';
+                    link.textContent = ' Sign In';
+                }
+            };
+            
+            document.getElementById('authForm').onsubmit = async (e) => {
+                e.preventDefault();
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value;
+                const errorMsg = document.getElementById('errorMsg');
+                
+                try {
+                    const res = await fetch(API + (isLogin ? '/auth/login' : '/auth/signup'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+                    
+                    const data = await res.json();
+                    
+                    if (res.ok) {
+                        localStorage.setItem('user', JSON.stringify(data));
+                        user = data;
+                        renderDashboard();
+                    } else {
+                        errorMsg.textContent = data.error;
+                        errorMsg.classList.add('show');
+                    }
+                } catch (err) {
+                    errorMsg.textContent = 'Connection error. Is server running?';
+                    errorMsg.classList.add('show');
+                }
+            };
+        }
+        
+        async function renderDashboard() {
+            let transactions = [];
+            let chart = null;
+            
+            document.getElementById('app').innerHTML = `
+                <div class="container">
+                    <header class="header">
+                        <h1>💰 Expense Tracker</h1>
+                        <div class="header-right">
+                            <span class="user-name">@${user.username}</span>
+                            <button class="btn btn-secondary" onclick="logout()">Logout</button>
+                        </div>
+                    </header>
+                    
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Income</div>
+                            <div class="stat-value income" id="totalIncome">$0.00</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Total Expenses</div>
+                            <div class="stat-value expense" id="totalExpenses">$0.00</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Balance</div>
+                            <div class="stat-value balance" id="balance">$0.00</div>
+                        </div>
+                    </div>
+                    
+                    <div class="main-grid">
+                        <div class="card">
+                            <h2 class="card-title"><i class="fas fa-plus-circle"></i> Add Transaction</h2>
+                            
+                            <div class="tabs">
+                                <button class="tab active" id="incomeTabBtn" onclick="switchTab('income')">Income</button>
+                                <button class="tab" id="expenseTabBtn" onclick="switchTab('expense')">Expense</button>
+                            </div>
+                            
+                            <div id="incomeForm" class="tab-content active">
+                                <form id="incomeFormEl">
+                                    <div class="form-group">
+                                        <label>Amount ($)</label>
+                                        <input type="number" id="incomeAmount" step="0.01" min="0" placeholder="0.00" required>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label>Source</label>
+                                            <select id="incomeSource" required>
+                                                <option value="">Select</option>
+                                                <option value="Salary">💼 Salary</option>
+                                                <option value="Freelance">💻 Freelance</option>
+                                                <option value="Business">🏪 Business</option>
+                                                <option value="Investment">📈 Investment</option>
+                                                <option value="Gift">🎁 Gift</option>
+                                                <option value="Other">💰 Other</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Date</label>
+                                            <input type="date" id="incomeDate" required>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Description</label>
+                                        <input type="text" id="incomeDesc" placeholder="Additional notes...">
+                                    </div>
+                                    <button type="submit" class="btn btn-success" style="width:100%">Add Income</button>
+                                </form>
+                            </div>
+                            
+                            <div id="expenseForm" class="tab-content">
+                                <form id="expenseFormEl">
+                                    <div class="form-group">
+                                        <label>Amount ($)</label>
+                                        <input type="number" id="expenseAmount" step="0.01" min="0" placeholder="0.00" required>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label>Category</label>
+                                            <select id="expenseCategory" required>
+                                                <option value="">Select</option>
+                                                <option value="Food">🍔 Food</option>
+                                                <option value="Transport">🚗 Transport</option>
+                                                <option value="Shopping">🛒 Shopping</option>
+                                                <option value="Bills">📄 Bills</option>
+                                                <option value="Entertainment">🎬 Entertainment</option>
+                                                <option value="Health">💊 Health</option>
+                                                <option value="Other">📦 Other</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Date</label>
+                                            <input type="date" id="expenseDate" required>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Description</label>
+                                        <input type="text" id="expenseDesc" placeholder="What was it for?">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary" style="width:100%">Add Expense</button>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <h2 class="card-title"><i class="fas fa-list"></i> Recent Transactions</h2>
+                            <div class="transaction-list" id="transactionList">
+                                <div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions yet</p></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card" style="margin-top:25px">
+                        <h2 class="card-title"><i class="fas fa-chart-pie"></i> Overview</h2>
+                        <div class="chart-container">
+                            <canvas id="chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="toast-container" id="toastContainer"></div>
+            `;
+            
+            // Set default date
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('incomeDate').value = today;
+            document.getElementById('expenseDate').value = today;
+            
+            await loadData();
+            
+            async function loadData() {
+                try {
+                    const res = await fetch(API + '/transactions?userId=' + user.id);
+                    transactions = await res.json();
+                    updateStats();
+                    renderTransactions();
+                    renderChart();
+                } catch (err) {
+                    showToast('Error loading data', 'error');
+                }
+            }
+            
+            function updateStats() {
+                let totalIncome = 0;
+                let totalExpenses = 0;
+                
+                transactions.forEach(t => {
+                    if (t.type === 'income') totalIncome += t.amount;
+                    else totalExpenses += t.amount;
+                });
+                
+                document.getElementById('totalIncome').textContent = '$' + totalIncome.toFixed(2);
+                document.getElementById('totalExpenses').textContent = '$' + totalExpenses.toFixed(2);
+                document.getElementById('balance').textContent = '$' + (totalIncome - totalExpenses).toFixed(2);
+            }
+            
+            function renderTransactions() {
+                const list = document.getElementById('transactionList');
+                
+                if (transactions.length === 0) {
+                    list.innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions yet</p></div>';
+                    return;
+                }
+                
+                const sorted = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+                
+                list.innerHTML = sorted.map(t => {
+                    const icon = t.type === 'income' ? 'fa-arrow-down' : 'fa-arrow-up';
+                    const iconClass = t.type;
+                    const amtClass = t.type;
+                    const prefix = t.type === 'income' ? '+' : '-';
+                    const desc = t.description || t.category || t.source || t.date;
+                    
+                    return `
+                        <div class="transaction-item">
+                            <div class="transaction-icon ${iconClass}"><i class="fas ${icon}"></i></div>
+                            <div class="transaction-info">
+                                <div class="transaction-category">${t.category || t.source}</div>
+                                <div class="transaction-desc">${desc}</div>
+                            </div>
+                            <div class="transaction-amount ${amtClass}">${prefix}$${t.amount.toFixed(2)}</div>
+                            <button class="transaction-delete" onclick="deleteTransaction(${t.id}, '${t.type}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            function renderChart() {
+                const ctx = document.getElementById('chart').getContext('2d');
+                if (chart) chart.destroy();
+                
+                const byCategory = {};
+                transactions.forEach(t => {
+                    if (t.type === 'expense') {
+                        byCategory[t.category] = (byCategory[t.category] || 0) + t.amount;
+                    }
+                });
+                
+                const labels = Object.keys(byCategory);
+                const data = Object.values(byCategory);
+                
+                if (labels.length === 0) {
+                    document.getElementById('chart').parentElement.innerHTML = 
+                        '<div class="empty-state"><i class="fas fa-chart-pie"></i><p>Add expenses to see chart</p></div>';
+                    return;
+                }
+                
+                chart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: ['#2563eb', '#10b981', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#64748b'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+                });
+            }
+            
+            // Income form
+            document.getElementById('incomeFormEl').onsubmit = async (e) => {
+                e.preventDefault();
+                const data = {
+                    userId: user.id,
+                    type: 'income',
+                    amount: document.getElementById('incomeAmount').value,
+                    source: document.getElementById('incomeSource').value,
+                    description: document.getElementById('incomeDesc').value,
+                    date: document.getElementById('incomeDate').value
+                };
+                
+                try {
+                    const res = await fetch(API + '/transactions', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    
+                    if (res.ok) {
+                        showToast('Income added!', 'success');
+                        e.target.reset();
+                        document.getElementById('incomeDate').value = today;
+                        await loadData();
+                    }
+                } catch (err) {
+                    showToast('Error', 'error');
+                }
+            };
+            
+            // Expense form
+            document.getElementById('expenseFormEl').onsubmit = async (e) => {
+                e.preventDefault();
+                const data = {
+                    userId: user.id,
+                    type: 'expense',
+                    amount: document.getElementById('expenseAmount').value,
+                    category: document.getElementById('expenseCategory').value,
+                    description: document.getElementById('expenseDesc').value,
+                    date: document.getElementById('expenseDate').value
+                };
+                
+                try {
+                    const res = await fetch(API + '/transactions', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    
+                    if (res.ok) {
+                        showToast('Expense added!', 'success');
+                        e.target.reset();
+                        document.getElementById('expenseDate').value = today;
+                        await loadData();
+                    }
+                } catch (err) {
+                    showToast('Error', 'error');
+                }
+            };
+        }
+        
+        window.switchTab = function(tab) {
+            document.getElementById('incomeTabBtn').classList.toggle('active', tab === 'income');
+            document.getElementById('expenseTabBtn').classList.toggle('active', tab === 'expense');
+            document.getElementById('incomeForm').classList.toggle('active', tab === 'income');
+            document.getElementById('expenseForm').classList.toggle('active', tab === 'expense');
+        };
+        
+        window.deleteTransaction = async function(id, type) {
+            if (!confirm('Delete this transaction?')) return;
+            
+            try {
+                const res = await fetch(API + '/transactions/' + id, { method: 'DELETE' });
+                if (res.ok) {
+                    showToast('Deleted', 'success');
+                    renderDashboard();
+                }
+            } catch (err) {
+                showToast('Error', 'error');
+            }
+        };
+        
+        window.logout = function() {
+            localStorage.removeItem('user');
+            location.reload();
+        };
+        
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+    </script>
+</body>
+</html>
